@@ -1,6 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>رفيق</title>
-<meta name="rafiq-build" content="gemini-live-v2-v1alpha">
 <meta name="claude:search" content="تطبيق محادثة صوتية عربي مع شخصيات ذكاء اصطناعي ودودة. تضغط على الميكروفون وتتكلم، وتردّ عليك الشخصية بصوتها، ويمكنك الكتابة أيضًا. تحفظ المحادثات في متصفحك. يشبه تطبيقات الرفقة والدردشة مع الشخصيات (AI companion voice chat). تصميم بنفسجي هادئ يعمل على الجوال.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@500;600&family=Tajawal:wght@400;500;700&display=swap">
@@ -525,12 +524,16 @@ async function startRealtimeCall(character){
       body:JSON.stringify({})
     });
     const tokenData=await tokenResponse.json().catch(()=>({}));
-    if(!tokenResponse.ok || !tokenData.token)throw new Error(tokenData.error||`تعذر إنشاء رمز Gemini (${tokenResponse.status}). راجع Secrets ووظيفة realtime-token.`);
+    const ephemeralToken=tokenData.token || tokenData.name;
+    if(!tokenResponse.ok || !ephemeralToken){
+      const detail=tokenData.error || tokenData.message || tokenData.details || JSON.stringify(tokenData);
+      throw new Error(`تعذر استلام رمز Gemini من realtime-token (HTTP ${tokenResponse.status}): ${detail}`);
+    }
 
     audioCtx=new (window.AudioContext||window.webkitAudioContext)({sampleRate:16000});
     await audioCtx.resume();
     const model='gemini-2.5-flash-native-audio-preview-12-2025';
-    ws=new WebSocket(`wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContentConstrained?access_token=${encodeURIComponent(tokenData.token)}`);
+    ws=new WebSocket(`wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContentConstrained?access_token=${encodeURIComponent(ephemeralToken)}`);
     ws.onopen=()=>{
       const persona=`${character.persona}\n\n${RULES}\nأنت في مكالمة صوتية مباشرة. تحدث باللهجة المصرية العربية بصوت طبيعي وودود، بجمل قصيرة وواضحة. ابدأ بتحية مناسبة باسمك ${character.name}. استمع للمستخدم ورد عليه صوتيًا.`;
       ws.send(JSON.stringify({setup:{model:`models/${model}`,generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:'Aoede'}}}},systemInstruction:{parts:[{text:persona}]},inputAudioTranscription:{},outputAudioTranscription:{}}}));
@@ -538,8 +541,7 @@ async function startRealtimeCall(character){
     };
     ws.onmessage=async(event)=>{
       try{
-        const raw = event.data instanceof Blob ? await event.data.text() : event.data;
-        const packet=JSON.parse(raw);
+        const packet=JSON.parse(event.data);
         if(packet.error){setStatus(packet.error.message||'حدث خطأ من Gemini');return;}
         if(packet.setupComplete){
           overlay.classList.add('connected'); setStatus('متصل الآن · اتكلم، أنا سامعاك');
@@ -568,7 +570,7 @@ async function startRealtimeCall(character){
       }catch(err){console.warn('Gemini message parse:',err);}
     };
     ws.onerror=()=>{if(!closed)setStatus('تعذر الاتصال بخدمة Gemini. تحقق من المفتاح والحصة.');};
-    ws.onclose=(event)=>{if(!closed){setStatus(`انتهى اتصال Gemini (${event.code})${event.reason ? ': '+event.reason : ''}.`);console.warn('Gemini socket closed:',event.code,event.reason);}};
+    ws.onclose=(event)=>{if(!closed){setStatus(`انتهى اتصال Gemini (${event.code}). حاول بدء المكالمة مجددًا.`);console.warn('Gemini socket closed:',event.code,event.reason);}};
   }catch(error){
     setStatus('تعذر بدء المكالمة'); caption.textContent=error?.message||'حدث خطأ غير متوقع.';
     console.error('Rafiq Gemini Live call:',error); setTimeout(cleanup,6500);
