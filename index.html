@@ -450,129 +450,128 @@ async function send(c, text){
 }
 
 
-/* ---------- OpenAI Realtime voice call (WebRTC) ---------- */
+/* ---------- Gemini Live voice call (WebSocket + ephemeral token) ---------- */
 const SUPABASE_URL = 'https://blbmepsehajhnfjiuzcb.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_sc-axbSJ9c6-q6Ry5cedgQ_Vh-WCmPv';
 let activeRealtimeCall = null;
 
-function waitForIceGathering(pc){
-  if (pc.iceGatheringState === 'complete') return Promise.resolve();
-  return new Promise(resolve => {
-    const check = () => {
-      if (pc.iceGatheringState === 'complete') {
-        pc.removeEventListener('icegatheringstatechange', check);
-        resolve();
-      }
-    };
-    pc.addEventListener('icegatheringstatechange', check);
-    setTimeout(() => { pc.removeEventListener('icegatheringstatechange', check); resolve(); }, 7000);
-  });
+function bytesToBase64(bytes){
+  let binary=''; const chunk=0x8000;
+  for(let i=0;i<bytes.length;i+=chunk) binary+=String.fromCharCode(...bytes.subarray(i,i+chunk));
+  return btoa(binary);
+}
+function base64ToBytes(value){
+  const binary=atob(value); const bytes=new Uint8Array(binary.length);
+  for(let i=0;i<binary.length;i++) bytes[i]=binary.charCodeAt(i);
+  return bytes;
 }
 
 async function startRealtimeCall(character){
-  if (activeRealtimeCall) return;
-  const overlay = h('div',{class:'call-overlay',role:'dialog','aria-modal':'true','aria-label':'مكالمة صوتية'});
-  const top = h('div',{class:'call-top'},h('span',{},'رفيق · مكالمة صوتية'),h('button',{class:'call-close',type:'button'},'إغلاق'));
-  const avatarEl = h('div',{class:'call-avatar',style:grad(character)},character.initial);
-  const nameEl = h('div',{class:'call-name'},character.name);
-  const statusEl = h('div',{class:'call-status','aria-live':'polite'},'جارٍ تجهيز المكالمة…');
-  const wave = h('div',{class:'call-wave','aria-hidden':'true'},Array.from({length:20},()=>h('i')));
-  const caption = h('div',{class:'call-caption'},'اسمح باستخدام الميكروفون لبدء المحادثة.');
-  const person = h('div',{class:'call-person'},avatarEl,nameEl,statusEl,wave,caption);
-  const muteBtn = h('button',{class:'call-action',type:'button','aria-label':'كتم الميكروفون'},'🎙️',h('small',{},'كتم'));
-  const endBtn = h('button',{class:'call-action end',type:'button','aria-label':'إنهاء المكالمة'},'📞');
-  const actions = h('div',{class:'call-actions'},muteBtn,endBtn);
-  const remoteAudio = h('audio',{autoplay:'',playsinline:''});
-  overlay.append(top,person,actions,remoteAudio);
+  if(activeRealtimeCall)return;
+  const overlay=h('div',{class:'call-overlay',role:'dialog','aria-modal':'true','aria-label':'مكالمة صوتية'});
+  const top=h('div',{class:'call-top'},h('span',{},'رفيق · مكالمة صوتية'),h('button',{class:'call-close',type:'button'},'إغلاق'));
+  const avatarEl=h('div',{class:'call-avatar',style:grad(character)},character.initial);
+  const nameEl=h('div',{class:'call-name'},character.name);
+  const statusEl=h('div',{class:'call-status','aria-live':'polite'},'جارٍ تجهيز المكالمة…');
+  const wave=h('div',{class:'call-wave','aria-hidden':'true'},Array.from({length:20},()=>h('i')));
+  const caption=h('div',{class:'call-caption'},'اسمح باستخدام الميكروفون لبدء المحادثة.');
+  const person=h('div',{class:'call-person'},avatarEl,nameEl,statusEl,wave,caption);
+  const muteBtn=h('button',{class:'call-action',type:'button','aria-label':'كتم الميكروفون'},'🎙️',h('small',{},'كتم'));
+  const endBtn=h('button',{class:'call-action end',type:'button','aria-label':'إنهاء المكالمة'},'📞');
+  const remoteAudio=h('audio',{autoplay:'',playsinline:''});
+  overlay.append(top,person,h('div',{class:'call-actions'},muteBtn,endBtn),remoteAudio);
   document.body.append(overlay);
 
-  let pc=null, localStream=null, channel=null, muted=false, closed=false;
-  const callState={close:cleanup};
-  activeRealtimeCall=callState;
+  let stream=null, ws=null, audioCtx=null, source=null, processor=null, muted=false, closed=false;
+  let nextPlayTime=0, playbackSources=[], silentGain=null;
+  const callState={close:cleanup}; activeRealtimeCall=callState;
   function setStatus(text){statusEl.textContent=text;}
   function cleanup(){
     if(closed)return; closed=true;
-    try{channel?.close()}catch(e){}
-    try{pc?.close()}catch(e){}
-    localStream?.getTracks().forEach(t=>t.stop());
-    remoteAudio.srcObject=null;
-    overlay.remove();
-    if(activeRealtimeCall===callState)activeRealtimeCall=null;
+    try{ws?.close(1000,'Call ended')}catch(e){}
+    try{processor?.disconnect();source?.disconnect();silentGain?.disconnect()}catch(e){}
+    playbackSources.forEach(s=>{try{s.stop()}catch(e){}}); playbackSources=[];
+    stream?.getTracks().forEach(t=>t.stop());
+    try{audioCtx?.close()}catch(e){}
+    overlay.remove(); if(activeRealtimeCall===callState)activeRealtimeCall=null;
   }
   top.querySelector('button').addEventListener('click',cleanup);
   endBtn.addEventListener('click',cleanup);
   muteBtn.addEventListener('click',()=>{
-    if(!localStream)return;
-    muted=!muted;
-    localStream.getAudioTracks().forEach(t=>t.enabled=!muted);
+    if(!stream)return; muted=!muted;
+    stream.getAudioTracks().forEach(t=>t.enabled=!muted);
     muteBtn.classList.toggle('muted',muted);
     muteBtn.firstChild.textContent=muted?'🔇':'🎙️';
     muteBtn.querySelector('small').textContent=muted?'إلغاء الكتم':'كتم';
   });
 
+  async function playPcm(base64, sampleRate=24000){
+    if(!audioCtx)return;
+    const bytes=base64ToBytes(base64); const pcm=new Int16Array(bytes.buffer,bytes.byteOffset,Math.floor(bytes.byteLength/2));
+    const buffer=audioCtx.createBuffer(1,pcm.length,sampleRate); const channel=buffer.getChannelData(0);
+    for(let i=0;i<pcm.length;i++)channel[i]=pcm[i]/32768;
+    const node=audioCtx.createBufferSource(); node.buffer=buffer; node.connect(audioCtx.destination);
+    const now=audioCtx.currentTime; nextPlayTime=Math.max(nextPlayTime,now+0.04);
+    node.start(nextPlayTime); nextPlayTime+=buffer.duration; playbackSources.push(node);
+    node.onended=()=>{playbackSources=playbackSources.filter(x=>x!==node)};
+  }
   try{
-    if(!navigator.mediaDevices?.getUserMedia || !window.RTCPeerConnection) throw new Error('المتصفح لا يدعم المكالمات الصوتية. افتح الموقع في Chrome مع اتصال آمن HTTPS.');
-    localStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
-    setStatus('جارٍ الاتصال بالمساعد…');
+    if(!navigator.mediaDevices?.getUserMedia || !window.WebSocket)throw new Error('المتصفح لا يدعم المكالمات الصوتية. افتح الموقع في Chrome عبر HTTPS.');
+    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+    setStatus('جارٍ تأمين الاتصال…');
     const tokenResponse=await fetch(`${SUPABASE_URL}/functions/v1/realtime-token`,{
-      method:'POST',
-      headers:{'Content-Type':'application/json','apikey':SUPABASE_PUBLISHABLE_KEY,'Authorization':`Bearer ${SUPABASE_PUBLISHABLE_KEY}`},
-      body:JSON.stringify({persona:`${character.persona}\n\n${RULES}\nتحدث بصوت طبيعي وبجمل قصيرة، وابدأ بتحية مناسبة عند بدء المكالمة.`})
+      method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_PUBLISHABLE_KEY,'Authorization':`Bearer ${SUPABASE_PUBLISHABLE_KEY}`},
+      body:JSON.stringify({})
     });
     const tokenData=await tokenResponse.json().catch(()=>({}));
-    if(!tokenResponse.ok || !tokenData.client_secret) throw new Error(tokenData.error || `فشل إنشاء مفتاح الاتصال المؤقت (${tokenResponse.status}). راجع إعدادات Edge Function.`);
+    if(!tokenResponse.ok || !tokenData.token)throw new Error(tokenData.error||`تعذر إنشاء رمز Gemini (${tokenResponse.status}). راجع Secrets ووظيفة realtime-token.`);
 
-    pc=new RTCPeerConnection();
-    pc.ontrack=(event)=>{remoteAudio.srcObject=event.streams[0];remoteAudio.play().catch(()=>{});};
-    pc.onconnectionstatechange=()=>{
-      if(pc.connectionState==='connected'){
-        overlay.classList.add('connected');
-        setStatus('متصل الآن · اتكلم، أنا سامعك');
-        caption.textContent='المكالمة مباشرة. يمكنك مقاطعة الرد في أي وقت.';
-      }else if(['failed','disconnected'].includes(pc.connectionState) && !closed){setStatus('انقطع الاتصال. حاول إنهاء المكالمة وإعادة الاتصال.');}
+    audioCtx=new (window.AudioContext||window.webkitAudioContext)({sampleRate:16000});
+    await audioCtx.resume();
+    const model='gemini-2.5-flash-native-audio-preview-12-2025';
+    ws=new WebSocket(`wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?access_token=${encodeURIComponent(tokenData.token)}`);
+    ws.onopen=()=>{
+      const persona=`${character.persona}\n\n${RULES}\nأنت في مكالمة صوتية مباشرة. تحدث باللهجة المصرية العربية بصوت طبيعي وودود، بجمل قصيرة وواضحة. ابدأ بتحية مناسبة باسمك ${character.name}. استمع للمستخدم ورد عليه صوتيًا.`;
+      ws.send(JSON.stringify({setup:{model:`models/${model}`,generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:'Aoede'}}}},systemInstruction:{parts:[{text:persona}]},inputAudioTranscription:{},outputAudioTranscription:{}}}));
+      setStatus('جارٍ الاتصال بنور…');
     };
-    localStream.getAudioTracks().forEach(track=>pc.addTrack(track,localStream));
-    channel=pc.createDataChannel('oai-events');
-    channel.onmessage=(event)=>{
+    ws.onmessage=async(event)=>{
       try{
-        const data=JSON.parse(event.data);
-        if(data.type==='error') { setStatus(data.error?.message || 'حدث خطأ أثناء المكالمة.'); return; }
-        if(data.type==='input_audio_buffer.speech_started') setStatus('بسمعك…');
-        if(data.type==='response.created') setStatus('برد عليك…');
-        if(data.type==='response.output_audio_transcript.delta' || data.type==='response.output_text.delta'){
-          if(data.delta) caption.textContent=(caption.textContent==='المكالمة مباشرة. يمكنك مقاطعة الرد في أي وقت.'?'':caption.textContent)+data.delta;
+        const packet=JSON.parse(event.data);
+        if(packet.error){setStatus(packet.error.message||'حدث خطأ من Gemini');return;}
+        if(packet.setupComplete){
+          overlay.classList.add('connected'); setStatus('متصل الآن · اتكلم، أنا سامعاك');
+          caption.textContent='أهلًا بك! أنا '+character.name+'، سامعاك. تحب نتكلم في إيه؟';
+          source=audioCtx.createMediaStreamSource(stream); processor=audioCtx.createScriptProcessor(4096,1,1);
+          silentGain=audioCtx.createGain(); silentGain.gain.value=0;
+          processor.onaudioprocess=(e)=>{
+            if(muted||closed||ws?.readyState!==WebSocket.OPEN)return;
+            const input=e.inputBuffer.getChannelData(0);
+            const targetRate=16000, ratio=audioCtx.sampleRate/targetRate;
+            const outLength=Math.max(1,Math.floor(input.length/ratio)); const pcm=new Int16Array(outLength);
+            for(let i=0;i<outLength;i++){const pos=i*ratio, left=Math.floor(pos), frac=pos-left; const a=input[left]||0, b=input[Math.min(left+1,input.length-1)]||0; const v=Math.max(-1,Math.min(1,a+(b-a)*frac)); pcm[i]=v<0?v*32768:v*32767;}
+            ws.send(JSON.stringify({realtimeInput:{audio:{mimeType:'audio/pcm;rate=16000',data:bytesToBase64(new Uint8Array(pcm.buffer))}}}));
+          };
+          source.connect(processor); processor.connect(silentGain); silentGain.connect(audioCtx.destination);
         }
-        if(data.type==='response.output_audio_transcript.done' || data.type==='response.output_text.done'){
-          if(data.transcript || data.text) caption.textContent=data.transcript || data.text;
-          setStatus('متصل الآن · اتكلم، أنا سامعك');
+        const content=packet.serverContent;
+        if(content){
+          if(content.inputTranscription?.text){caption.textContent='أنت: '+content.inputTranscription.text;setStatus('بسمعك…');}
+          if(content.outputTranscription?.text){caption.textContent=content.outputTranscription.text;setStatus('برد عليك…');}
+          const parts=content.modelTurn?.parts||[];
+          for(const part of parts){if(part.inlineData?.data && String(part.inlineData.mimeType||'').includes('audio'))await playPcm(part.inlineData.data,24000);}
+          if(content.turnComplete)setStatus('متصل الآن · اتكلم، أنا سامعاك');
+          if(content.interrupted){playbackSources.forEach(s=>{try{s.stop()}catch(e){}});playbackSources=[];nextPlayTime=audioCtx?.currentTime||0;setStatus('متصل الآن · اتكلم، أنا سامعاك');}
         }
-        if(data.type==='conversation.item.input_audio_transcription.completed' && data.transcript){
-          caption.textContent='أنت: '+data.transcript;
-          setStatus('متصل الآن · اتكلم، أنا سامعك');
-        }
-      }catch(e){}
+      }catch(err){console.warn('Gemini message parse:',err);}
     };
-    const offer=await pc.createOffer();
-    await pc.setLocalDescription(offer);
-    await waitForIceGathering(pc);
-    const sdpResponse=await fetch('https://api.openai.com/v1/realtime/calls',{
-      method:'POST',
-      headers:{'Authorization':`Bearer ${tokenData.client_secret}`,'Content-Type':'application/sdp'},
-      body:pc.localDescription.sdp
-    });
-    const answer=await sdpResponse.text();
-    if(!sdpResponse.ok) throw new Error(answer.slice(0,500) || 'تعذر إنشاء اتصال WebRTC مع OpenAI.');
-    await pc.setRemoteDescription({type:'answer',sdp:answer});
-    setStatus('تم الاتصال · اتكلم براحتك');
-    caption.textContent='أهلًا بك! أنا '+character.name+'، سامعاك. تحب نتكلم في إيه؟';
+    ws.onerror=()=>{if(!closed)setStatus('تعذر الاتصال بخدمة Gemini. تحقق من المفتاح والحصة.');};
+    ws.onclose=(event)=>{if(!closed){setStatus(`انتهى اتصال Gemini (${event.code}). حاول بدء المكالمة مجددًا.`);console.warn('Gemini socket closed:',event.code,event.reason);}};
   }catch(error){
-    setStatus('تعذر بدء المكالمة');
-    caption.textContent=error?.message || 'حدث خطأ غير متوقع.';
-    console.error('Rafiq realtime call:',error);
-    setTimeout(cleanup,4500);
+    setStatus('تعذر بدء المكالمة'); caption.textContent=error?.message||'حدث خطأ غير متوقع.';
+    console.error('Rafiq Gemini Live call:',error); setTimeout(cleanup,6500);
   }
 }
-
 function route(){
   const hash = location.hash.slice(1);
   const id = hash.startsWith('chat-') ? hash.slice(5) : '';
