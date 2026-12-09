@@ -1,4 +1,68 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
+/* ---------- premium dark violet redesign ---------- */
+:root{--bg:#050408;--surface:#100d17;--surface-2:#1a1228;--ink:#f8f4ff;--muted:#aaa0ba;--line:#30233e;--accent:#a66bff;--on-accent:#fff;color-scheme:dark}
+body{background:#050408;color:var(--ink);background-image:radial-gradient(ellipse at 85% 8%,#57234a55 0,transparent 34%),radial-gradient(ellipse at 8% 80%,#34105a44 0,transparent 38%)}
+#app{max-width:720px;padding:0 18px}
+.home-view{position:relative;overflow:auto}
+.home-top{display:flex;align-items:center;justify-content:space-between;padding:20px 0 8px}
+.brand-mark{font:600 22px var(--font-display);letter-spacing:.2px;background:linear-gradient(90deg,#fff,#c8a5ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.history-link{border:1px solid #ffffff20;border-radius:999px;background:#ffffff09;color:#e7ddf7;padding:9px 15px;font-size:13px}
+.home-center{flex:1;min-height:430px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px 0 24px}
+.orb-wrap{width:210px;height:210px;display:grid;place-items:center;margin-bottom:22px;position:relative}
+.ai-orb{width:148px;height:148px;border-radius:50%;position:relative;overflow:hidden;background:radial-gradient(ellipse at 34% 25%,#b6eaff 0 4%,#4c9cff 12%,#13102f 37%,#080613 54%,#6c19d5 72%,#e16bff 83%,#201039 100%);box-shadow:0 0 0 2px #cba5ff77,0 0 0 9px #9b55ff18,0 0 35px #7b32eaaa,0 0 75px #9a49c966;animation:orbFloat 4s ease-in-out infinite}
+.ai-orb:before{content:"";position:absolute;inset:10px 17px 12px 10px;border-radius:50%;background:linear-gradient(145deg,#ffffffaa 0%,#76cfff44 12%,transparent 34%,#03020c 57%,#a41cff55 78%,transparent 100%);filter:blur(5px)}
+.ai-orb:after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 40deg,transparent,#7ad9ff88,transparent,#d15bff88,transparent);filter:blur(12px);animation:orbSpin 7s linear infinite}
+@keyframes orbFloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-8px) scale(1.025)}}
+@keyframes orbSpin{to{transform:rotate(360deg)}}
+.hero-title{font:600 clamp(25px,6vw,32px)/1.35 var(--font-display);margin:0 0 8px}
+.hero-sub{color:#a99fb8;font-size:14px;margin:0 0 24px}
+.home-compose{display:flex;align-items:center;gap:8px;width:min(100%,440px);padding:7px 8px 7px 14px;border:1px solid #ffffff20;border-radius:999px;background:#ffffff0b;box-shadow:0 8px 30px #0008}
+.home-input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:#fff;font:15px var(--font-body);padding:8px}
+.home-input::placeholder{color:#81778f}
+.home-send{width:38px;height:38px;border:0;border-radius:50%;background:linear-gradient(135deg,#c99aff,#7a43e9);color:white;font-size:20px}
+.voice-hint{font-size:13px;color:#a89db7;margin-top:22px}
+.home-mic{width:78px;height:78px;border:5px solid #e8d7ff;border-radius:50%;background:radial-gradient(circle at 35% 25%,#d6b4ff,#8c4ce9 65%,#6024ba);color:white;font-size:30px;box-shadow:0 0 0 7px #a45cff22,0 0 35px #9e55ff99;display:grid;place-items:center;margin-top:12px}
+.home-mic:active{transform:scale(.95)}
+.home-mic-caption{font-size:12px;color:#c8b7df;margin-top:12px}
+.home-characters{padding:12px 0 16px;border-top:1px solid #ffffff12}
+.section-label{font-size:13px;color:#a99fb8;margin-bottom:10px}
+.character-row{display:flex;gap:10px;overflow-x:auto;padding:2px 0 8px}
+.character-pill{display:flex;align-items:center;gap:8px;flex:none;border:1px solid #ffffff18;border-radius:999px;background:#ffffff08;color:#eee5fa;padding:7px 12px 7px 7px}
+.character-pill .avatar{width:34px;height:34px;font-size:15px}
+.home-footer{text-align:center;color:#756b83;font-size:11px;padding:8px 0 16px}
+.head{border-bottom:1px solid #ffffff16;padding:14px 0}
+.head .icon-btn{border-color:#ffffff1e;color:#d7c9e8;background:#ffffff08}
+.head .who b{color:#fff}
+.msgs{gap:12px;padding:18px 0}
+.msg{background:linear-gradient(145deg,#17121f,#100d16);border:1px solid #ffffff16;color:#f2eafa;box-shadow:0 8px 24px #0004}
+.msg.a{border-end-end-radius:6px}
+.msg.u{background:linear-gradient(135deg,#7740cf,#49218d);border-color:#a879ef;color:#fff}
+.composer{border-top:1px solid #ffffff16;padding:12px 0}
+.composer textarea{background:#110d18;border-color:#ffffff20;color:white}
+.send,.mic{background:linear-gradient(135deg,#c294ff,#7841df);box-shadow:0 0 22px #9b55ff55}
+.mic{width:58px;height:58px}
+.status{color:#b9a6d1}
+.note{color:#756b83}
+.history-view{padding-top:20px}
+.history-head{display:flex;align-items:center;gap:14px}
+.history-head h1{font:600 23px var(--font-display);margin:0;flex:1}
+.round-back{width:42px;height:42px;border-radius:50%;border:1px solid #ffffff20;background:#ffffff0a;color:white;font-size:27px}
+.history-count{border-radius:999px;background:#8d55d52a;color:#d9baff;padding:4px 11px;font-size:12px}
+.history-sub{color:#a89db7;margin:8px 0 22px}
+.history-list{display:flex;flex-direction:column;gap:10px;overflow:auto}
+.history-card{display:flex;align-items:center;gap:12px;text-align:right;width:100%;padding:13px;border:1px solid #ffffff17;border-radius:18px;background:linear-gradient(120deg,#15111c,#100d15);color:white}
+.history-card .avatar{width:44px;height:44px}
+.history-meta{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.history-meta b{font-size:15px}
+.history-meta span{font-size:13px;color:#a99fb8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.history-meta small{font-size:11px;color:#796e88}
+.history-arrow{font-size:25px;color:#ad83e8}
+.empty-history{border:1px dashed #ffffff25;border-radius:18px;padding:35px 18px;text-align:center;color:#aaa0ba}
+.call-overlay{background:radial-gradient(circle at 50% 35%,#49276f 0,#171020 48%,#050408 100%)}
+.call-avatar{box-shadow:0 0 0 12px #ffffff12,0 0 55px #9a7aff88}
+@media(max-width:420px){#app{padding:0 14px}.orb-wrap{width:180px;height:180px}.ai-orb{width:130px;height:130px}.home-center{min-height:390px}.hero-title{font-size:25px}}
+
+</style></head><body>
 <title>رفيق</title>
 <meta name="claude:search" content="تطبيق محادثة صوتية عربي مع شخصيات ذكاء اصطناعي ودودة. تضغط على الميكروفون وتتكلم، وتردّ عليك الشخصية بصوتها، ويمكنك الكتابة أيضًا. تحفظ المحادثات في متصفحك. يشبه تطبيقات الرفقة والدردشة مع الشخصيات (AI companion voice chat). تصميم بنفسجي هادئ يعمل على الجوال.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -134,7 +198,7 @@ button{cursor:pointer}
 document.documentElement.dir = 'rtl';
 document.documentElement.lang = 'ar';
 
-const RULES = 'تكلم بالعربية بلهجة بسيطة ودافئة كأنك تتحدث بصوت مسموع. اجعل ردك قصيرًا (من جملتين إلى ثلاث جمل) بلا قوائم ولا رموز ولا تنسيق، واختم أحيانًا بسؤال صغير يكمل الحوار. لا تكتب محتوى جنسيًا أو عنيفًا. إن سُئلت فاعترف أنك ذكاء اصطناعي ولست إنسانًا حقيقيًا. إن ذكر المستخدم أنه يفكر بإيذاء نفسه أو أنه في خطر، فعبّر عن اهتمامك وشجّعه على التواصل فورًا مع شخص يثق به أو مع جهة الطوارئ في بلده. اكتب ردك فقط دون أي شرح إضافي.';
+const RULES = 'تكلم بالعربية بلهجة بسيطة ودافئة كأنك تتحدث بصوت مسموع. اجعل ردك قصيرًا (من جملتين إلى ثلاث جمل) بلا قوائم ولا رموز ولا تنسيق، واختم أحيانًا بسؤال صغير يكمل الحوار. لا تكتب محتوى جنسيًا أو عنيفًا. إن سُئلت فاعترف أنك ذكاء اصطناعي ولست إنسانًا حقيقيًا. إذا سألك المستخدم من المبرمج أو المطور الذي صمّمك أو طوّرك، فأجب بالنص: تم تصميم وتطويري بواسطة المهندس عبدالرحمن مصطفى عبدالرسول. إن ذكر المستخدم أنه يفكر بإيذاء نفسه أو أنه في خطر، فعبّر عن اهتمامك وشجّعه على التواصل فورًا مع شخص يثق به أو مع جهة الطوارئ في بلده. اكتب ردك فقط دون أي شرح إضافي.';
 
 const CHARS = [
   { id:'noor', name:'نور', initial:'ن', role:'مستمعة هادئة', c:['#7c5cf0','#b99bff'],
@@ -230,22 +294,65 @@ function speak(text, afterIdle){
 /* ---------- home ---------- */
 function renderHome(){
   cleanup();
-  const list = h('div', { class: 'list' }, CHARS.map(c => {
-    const hist = chats[c.id] || [];
-    const last = hist.length ? hist[hist.length - 1].t : c.role;
-    return h('button', { class: 'card', onclick: () => { location.hash = 'chat-' + c.id; } },
-      avatar(c),
-      h('span', { class: 'meta' },
-        h('span', { class: 'nm' }, c.name),
-        h('span', { class: 'rl' }, c.role),
-        h('span', { class: 'pv' }, last)));
-  }));
-  app.replaceChildren(h('div', { class: 'view' },
-    h('div', { class: 'top' },
-      h('h1', { class: 'brand' }, 'رفيق'),
-      h('p', { class: 'sub' }, 'اختر شخصية وتحدث معها بصوتك')),
-    list,
-    h('div', { class: 'foot' }, 'الشخصيات ذكاء اصطناعي وليست أشخاصًا حقيقيين. محادثاتك محفوظة في متصفحك فقط.')));
+  const primary = byId.noor;
+  const recent = Object.entries(chats)
+    .filter(([id, items]) => byId[id] && items && items.length)
+    .sort((a,b) => (b[1][b[1].length-1]?.time || 0) - (a[1][a[1].length-1]?.time || 0))
+    .slice(0,3);
+  const orb = h('div',{class:'ai-orb', 'aria-label':'مساعد الذكاء الاصطناعي'});
+  const textInput = h('input',{class:'home-input',id:'homePrompt',placeholder:'اكتب سؤالك هنا…','aria-label':'اكتب سؤالك'});
+  const openChat = () => { location.hash = 'chat-' + primary.id; };
+  const historyBtn = h('button',{class:'history-link',type:'button',onclick:()=>{location.hash='history';}},'⌕  سجل المحادثات');
+  const micBtn = h('button',{class:'home-mic',type:'button','aria-label':'بدء محادثة صوتية',onclick:()=>startRealtimeCall(primary)},'♩');
+  const sendBtn = h('button',{class:'home-send',type:'button','aria-label':'إرسال',onclick:()=>{const v=textInput.value.trim();if(v){location.hash='chat-'+primary.id;setTimeout(()=>send(primary,v),80);}}},'➤');
+  const chars = h('div',{class:'home-characters'},
+    h('div',{class:'section-label'},'اختر مساعدك'),
+    h('div',{class:'character-row'},CHARS.map(c=>h('button',{class:'character-pill',onclick:()=>{location.hash='chat-'+c.id;}},avatar(c,true),h('span',{},c.name))))
+  );
+  app.replaceChildren(h('div',{class:'view home-view'},
+    h('div',{class:'home-top'},
+      h('div',{class:'brand-mark'},'✦ رفيق'),
+      historyBtn),
+    h('div',{class:'home-center'},
+      h('div',{class:'orb-wrap'},orb),
+      h('h1',{class:'hero-title'},'أهلاً بيك، أنا رفيق'),
+      h('p',{class:'hero-sub'},'مساعدك الذكي… اسألني أو اتكلم معايا في أي وقت'),
+      h('div',{class:'home-compose'},textInput,sendBtn),
+      h('div',{class:'voice-hint'},'أو اضغط للتحدث صوتيًا'),
+      micBtn,
+      h('div',{class:'home-mic-caption'},'ابدأ محادثة صوتية')
+    ),
+    chars,
+    h('div',{class:'home-footer'},'رفيق · مساعد ذكي يتحدث معك بالعربية')
+  ));
+}
+
+function renderHistory(){
+  cleanup();
+  const entries = Object.entries(chats)
+    .filter(([id,items])=>byId[id] && items && items.length)
+    .sort((a,b)=>(b[1][b[1].length-1]?.time||0)-(a[1][a[1].length-1]?.time||0));
+  const rows = entries.length ? entries.map(([id,items])=>{
+    const c=byId[id], last=items[items.length-1];
+    return h('button',{class:'history-card',onclick:()=>{location.hash='chat-'+id;}},
+      avatar(c,true),
+      h('span',{class:'history-meta'},
+        h('b',{},c.name),
+        h('span',{},last.t),
+        h('small',{},items.length+' رسالة')
+      ),
+      h('span',{class:'history-arrow'},'‹')
+    );
+  }) : [h('div',{class:'empty-history'},'لسه مفيش محادثات محفوظة. ابدأ أول محادثة مع رفيق!')];
+  app.replaceChildren(h('div',{class:'view history-view'},
+    h('div',{class:'history-head'},
+      h('button',{class:'round-back',onclick:()=>{location.hash='';}},'‹'),
+      h('h1',{},'سجل المحادثات'),
+      h('span',{class:'history-count'},entries.length)
+    ),
+    h('p',{class:'history-sub'},'ارجع لأي محادثة وكمل من آخر نقطة.'),
+    h('div',{class:'history-list'},rows)
+  ));
 }
 
 /* ---------- chat ---------- */
@@ -414,7 +521,7 @@ async function send(c, text){
   $('#sendBtn').disabled = true;
   $('#starters')?.remove();
   const list = chats[c.id] || (chats[c.id] = []);
-  list.push({ r: 'u', t: text }); save();
+  list.push({ r: 'u', t: text, time: Date.now() }); save();
   bubble('u', text);
   const b = bubble('a', ''); setDots(b);
   setStatus('thinking'); updateMic();
@@ -432,7 +539,7 @@ async function send(c, text){
     });
     const out = (res.text || '').replace(new RegExp('^' + c.name + '\\s*[:：]\\s*'), '').trim() || '…';
     b.textContent = out;
-    list.push({ r: 'a', t: out }); save();
+    list.push({ r: 'a', t: out, time: Date.now() }); save();
     busy = false;
     spoken = speak(out, idleKind);
   } catch (err){
@@ -581,7 +688,9 @@ async function startRealtimeCall(character){
 function route(){
   const hash = location.hash.slice(1);
   const id = hash.startsWith('chat-') ? hash.slice(5) : '';
-  if (byId[id]) renderChat(byId[id]); else renderHome();
+  if (hash === 'history') renderHistory();
+  else if (byId[id]) renderChat(byId[id]);
+  else renderHome();
 }
 window.addEventListener('hashchange', route);
 route();
